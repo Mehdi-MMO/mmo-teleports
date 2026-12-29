@@ -1,69 +1,70 @@
+local drawDistance = 30.0
+local useDistance = 1.4
+local shownText
+local points = {}
+
+for index, location in ipairs(Config.teleportLocations) do
+    for side = 1, 2 do
+        local coords = location[side]
+        points[#points + 1] = {
+            index = index,
+            side = side,
+            coords = vector3(coords[1], coords[2], coords[3] - 1),
+            color = location[3],
+            text = location[side + 3]
+        }
+    end
+end
+
+local function toggleText(text)
+    if text == shownText then return end
+    shownText = text
+    if text then
+        lib.showTextUI(text)
+    else
+        lib.hideTextUI()
+    end
+end
+
 Citizen.CreateThread(function()
-    local player = GetPlayerPed(-1)
     local teleportKey = Config.teleportKey
-    local teleportLocations = Config.teleportLocations
 
     while true do
-        Citizen.Wait(10)
-        local playerLoc = GetEntityCoords(player)
+        local wait = 500
+        local text
+        local playerLoc = GetEntityCoords(PlayerPedId())
 
-        for _, location in ipairs(teleportLocations) do
-            local loc1 = {
-                x = location[1][1],
-                y = location[1][2],
-                z = location[1][3] - 1,
-                heading = location[1][4]
-            }
+        for _, point in ipairs(points) do
+            local distance = #(playerLoc - point.coords)
 
-            local loc2 = {
-                x = location[2][1],
-                y = location[2][2],
-                z = location[2][3] - 1,
-                heading = location[2][4]
-            }
+            if distance < drawDistance then
+                wait = 0
+                DrawMarker(1, point.coords.x, point.coords.y, point.coords.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 1.2, 0.2, point.color[1], point.color[2], point.color[3], 100, false, false, 2, false, nil, nil, false)
 
-            local controlName = string.sub(GetControlInstructionalButton(1, teleportKey, false), 3)
+                if distance < useDistance then
+                    local controlName = string.sub(GetControlInstructionalButton(1, teleportKey, false), 3)
+                    text = "[" .. controlName .. "] - " .. point.text
 
-            local Red, Green, Blue = location[3][1], location[3][2], location[3][3]
-
-            DrawMarker(1, loc1.x, loc1.y, loc1.z, 0, 0, 0, 0, 0, 0, 1.2, 1.2, 0.2, Red, Green, Blue, 100, 0, 0, 0, 0)
-            DrawMarker(1, loc2.x, loc2.y, loc2.z, 0, 0, 0, 0, 0, 0, 1.2, 1.2, 0.2, Red, Green, Blue, 100, 0, 0, 0, 0)
-
-            if CheckPos(playerLoc.x, playerLoc.y, playerLoc.z, loc1.x, loc1.y, loc1.z, 2) then
-                lib.showTextUI("[" .. controlName .. "] - " .. location[4])
-
-                if IsControlJustReleased(1, teleportKey) then
-                    TriggerServerEvent("mmo-teleports:checkPerm", player, loc2, location)
+                    if IsControlJustReleased(1, teleportKey) then
+                        TriggerServerEvent("mmo-teleports:checkPerm", point.index, point.side)
+                    end
                 end
-
-            elseif CheckPos(playerLoc.x, playerLoc.y, playerLoc.z, loc2.x, loc2.y, loc2.z, 2) then
-                lib.showTextUI("[" .. controlName .. "] - " .. location[5])
-
-                if IsControlJustReleased(1, teleportKey) then
-                    TriggerServerEvent("mmo-teleports:checkPerm", player, loc1, location)
-                end
-            else
-                lib.hideTextUI()
             end
         end
+
+        toggleText(text)
+        Citizen.Wait(wait)
     end
 end)
 
-RegisterNetEvent('mmo-teleports:tp')
-AddEventHandler('mmo-teleports:tp', function(player, location)
-    if IsPedInAnyVehicle(player, true) and Config.teleportVehicles then
-        local vehicle = GetVehiclePedIsUsing(player)
-        if vehicle then
-            SetEntityCoords(vehicle, location.x, location.y, location.z)
-            SetEntityHeading(vehicle, location.heading)
-        end
-    else
-        SetEntityCoords(player, location.x, location.y, location.z)
-        SetEntityHeading(player, location.heading)
-    end
-end)
+RegisterNetEvent('mmo-teleports:tp', function(index, side)
+    local coords = Config.teleportLocations[index][side]
+    local entity = PlayerPedId()
 
-function CheckPos(x, y, z, cx, cy, cz, radiusSquared)
-    local distanceSquared = (x - cx) ^ 2 + (y - cy) ^ 2 + (z - cz) ^ 2
-    return distanceSquared <= radiusSquared
-end
+    if Config.teleportVehicles and IsPedInAnyVehicle(entity, true) then
+        entity = GetVehiclePedIsUsing(entity)
+    end
+
+    SetEntityCoords(entity, coords[1], coords[2], coords[3] - 1, false, false, false, false)
+    SetEntityHeading(entity, coords[4])
+end)
