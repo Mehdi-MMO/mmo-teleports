@@ -4,7 +4,7 @@ lua54 "yes"
 
 title 'mmo-teleports'
 author "Mehdi MMO - Sweet Vibes#7561"
-version '1.0.0'
+version '1.1.0'
 
 ---------------------------------------------------------------
 
