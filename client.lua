@@ -58,10 +58,16 @@ Citizen.CreateThread(function()
 end)
 
 RegisterNetEvent('mmo-teleports:tp', function(index, side)
-    local coords = Config.teleportLocations[index][side]
+    local location = Config.teleportLocations[index]
+    local coords = location[side]
     local entity = PlayerPedId()
+    local withVehicle = location.vehicles
 
-    if Config.teleportVehicles and IsPedInAnyVehicle(entity, true) then
+    if withVehicle == nil then
+        withVehicle = Config.teleportVehicles
+    end
+
+    if withVehicle and IsPedInAnyVehicle(entity, true) then
         entity = GetVehiclePedIsUsing(entity)
     end
 

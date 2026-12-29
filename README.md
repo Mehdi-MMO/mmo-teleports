@@ -2,7 +2,7 @@
 This is a teleportation script for FiveM that allows players to teleport between predefined locations.
 
 ## Features
-- Ability to teleport with vehicles.
+- Ability to teleport with vehicles, for all teleports or only the ones you pick.
 - Teleportation between predefined locations.
 - Customizable keybind for teleportation.
 - Text UI with instructions and location names.
